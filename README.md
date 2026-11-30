@@ -1,0 +1,114 @@
+# Smaran (स्मरण)
+
+**Remember. Understand. Follow through.**
+
+A voice-first memory companion for patients and family caregivers in India. After a clinic visit, the user says what they remember the doctor told them, in Marathi, Hindi, Hinglish or English. Smaran turns it into a simple checklist, shows what the user is **unsure** about, and prepares a question to ask the clinic.
+
+> **Smaran never invents missing instructions.** It is a memory aid, not a diagnostic tool, prescription manager or medical advice service. Every item is *patient-reported and unverified*.
+
+Built for the Scaler x Wispr Flow "India Runs on Voice" hackathon (Healthcare track), Round 2.
+
+## The behaviour that matters
+
+| The user says | Smaran does |
+|---|---|
+| "…kuch foods avoid karne hain, lekin mujhe yaad nahi kaunse." | Keeps "told to avoid some foods", marks it **Unclear**, lists **no** foods, prepares: *"Which foods should I avoid?"* |
+| "Tablet subah leni hai, lekin khane se pehle ya baad yaad nahi." | Keeps "a tablet in the morning", marks before/after food **Unclear**, recommends no timing, prepares a clinic question |
+
+Only two statuses exist: **Remembered** (the user said it clearly) and **Unclear**. There is deliberately no "doctor confirmed" status, because the product has no clinician-confirmed source.
+
+## How "never invent" is enforced (not just requested)
+
+1. The AI must return, for every item, an `evidence` quote copied from the user's own words.
+2. The server checks that quote actually appears in the transcript (ignoring case and punctuation). **Items that fail are dropped** and the user is told how many were removed. See `lib/validate.js`.
+3. Output must pass a strict schema (fixed categories and statuses, length limits, unknown fields stripped) before anything is shown. Malformed output shows a safe error, never partial data.
+4. The UI renders all text with `textContent` (no HTML injection) and shows the user's original quote under each item.
+
+Limit: step 2 proves a quote exists, not that the item's wording is a faithful summary of it. That is why every item is editable and labelled unverified.
+
+## Run locally
+
+Requires Node 18+ (developed on Node 22). **No npm install needed: zero dependencies.**
+
+```bash
+npm start            # http://localhost:8080
+npm test             # 21 automated tests
+```
+
+With no API key the app runs in **Demo mode**: only the three built-in fictional sample scenarios can be analysed, results are prewritten, and the UI says so on every screen. Free text is refused with an explanation. Smaran never presents mock output as live AI analysis.
+
+### Environment variables
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Enables live AI via Anthropic | unset |
+| `ANTHROPIC_MODEL` | Model id | `claude-haiku-5-5` |
+| `GEMINI_API_KEY` | Enables live AI via Google Gemini (alternative) | unset |
+| `GEMINI_MODEL` | Model id | `gemini-2.0-flash` |
+| `LLM_PROVIDER` | `anthropic` or `gemini`; inferred from whichever key is set | inferred |
+| `PORT` | HTTP port | `8080` |
+| `MAX_TRANSCRIPT_CHARS` | Max input length | `4000` |
+| `RATE_LIMIT_PER_MIN` | Requests per minute per client IP on `/api/extract` | `20` |
+
+Keys are read only on the server and are never sent to the browser or logged. To load a local `.env`: `npm run start:env` (Node 20.6+). See `.env.example`. Never commit a real `.env`.
+
+## Docker
+
+```bash
+docker build -t smaran .
+docker run --rm -p 8080:8080 smaran                              # demo mode
+docker run --rm -p 8080:8080 -e ANTHROPIC_API_KEY=... smaran     # live AI
+```
+
+The `Dockerfile` was written **without sight of the hackathon's Docker template** and has **not been built in the environment it was authored in** (no Docker daemon was available). The file layout it copies was verified by running the server and its health check from a copy containing only those files. If the template requires a specific base image, port or structure, adapt the `Dockerfile` to it.
+
+## Deploying
+
+Any host that runs a Dockerfile or plain Node works (the app is one process listening on `$PORT`). Free tiers change, so check current terms. Set `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` as a *secret environment variable* on the host if you want live AI; otherwise the deployment runs in Demo mode. Free hosts may sleep when idle, so open the link shortly before judging to wake it.
+
+## Privacy and safety
+
+- **No audio is stored by Smaran.** Voice input uses the browser's built-in speech recognition. Some browsers (for example Chrome) send audio to their own provider for transcription. The welcome screen says so.
+- In live mode the **transcript text** is sent from the server to the AI provider to build the checklist. The server does not log or keep transcripts or keys (it logs nothing about request content).
+- Nothing is saved on the device except the chosen language. **"Delete everything"** clears the page state and that preference.
+- **Urgent-phrase trigger** (`public/emergency.js`): a fixed, rule-based list of phrases in English, Hinglish, Hindi and Marathi (chest pain, difficulty breathing, heavy bleeding, fainting and similar). It is **not** an emergency detector: it will miss symptoms, misread speech, and fire if a user merely repeats a warning the doctor gave. It shows a fixed message advising 112 or the doctor. No AI is involved in that decision.
+- Rate limiting, request-size limits, path-traversal protection and a strict Content-Security-Policy are in `server.js`.
+
+## What has and has not been tested
+
+**Tested (automated, `npm test` and a headless-Chromium journey):**
+- Validation, invention guard, schema handling, provider selection, emergency phrases.
+- Server endpoints, input limits, rate limiting, static-file safety.
+- The live-AI code path against a **fake local provider** (this tests Smaran's plumbing and safeguards, **not** the quality of any real model).
+- Full user journey in English, Hindi and Marathi at phone width: welcome, recall, checklist, edit, clinic questions, review, delete; no horizontal scroll at 360px or 1280px; no console or CSP errors.
+- Voice wiring against a **simulated** speech-recognition object.
+
+**NOT tested; please check before relying on it:**
+- **Real microphone input on real phones**, especially Marathi and Hindi recognition quality and Android Chrome behaviour.
+- **Read-aloud (text-to-speech)**: depends on voices installed on the device; headless test machines have none. The app falls back to on-screen text with a message when no voice exists for the language.
+- **Live AI with a real provider key**: the request formats follow the providers' documented APIs but have not been exercised against the real services.
+- **The Docker image build.**
+- Hindi and Marathi UI strings and sample text were drafted by an AI assistant and **need review by a native speaker**.
+- No testing with real patients, caregivers or clinicians. All demo data is fictional.
+
+## Project layout
+
+```
+server.js            HTTP server, /api/extract, static files (no dependencies)
+lib/validate.js      Schema + evidence-quote invention guard
+lib/llm.js           Prompt and provider clients (Anthropic / Gemini)
+lib/samples.js       Fictional demo scenarios with prewritten results (Demo mode)
+public/              Mobile-first front end (HTML, CSS, vanilla JS)
+public/emergency.js  Rule-based urgent-phrase trigger (shared by server and browser)
+public/i18n.js       English / Hindi / Marathi UI strings
+test/                node:test suite
+docs/                Screenshots, demo script
+```
+
+## Not in scope
+
+Accounts, hospital or EHR/ABDM integrations, reminders, prescription management, clinician tools, analytics.
+
+## Note on Wispr Flow
+
+Wispr Flow was used by the builder to dictate while building. It is **not** integrated into the app as an API; the app uses the browser's own speech recognition.
