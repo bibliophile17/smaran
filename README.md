@@ -4,15 +4,15 @@
 
 A voice-first memory companion for patients and family caregivers in India. After a clinic visit, the user says what they remember the doctor told them, in Marathi, Hindi, Hinglish or English. Smaran turns it into a simple checklist, shows what the user is **unsure** about, and prepares a question to ask the clinic.
 
-> **Smaran never invents missing instructions.** It is a memory aid, not a diagnostic tool, prescription manager or medical advice service. Every item is *patient-reported and unverified*.
+> **Smaran never invents missing instructions.** It is a memory aid, not a diagnostic tool, prescription manager or medical advice service. Every item is _patient-reported and unverified_.
 
 Built for the Scaler x Wispr Flow "India Runs on Voice" hackathon (Healthcare track), Round 2.
 
 ## The behaviour that matters
 
-| The user says | Smaran does |
-|---|---|
-| "…kuch foods avoid karne hain, lekin mujhe yaad nahi kaunse." | Keeps "told to avoid some foods", marks it **Unclear**, lists **no** foods, prepares: *"Which foods should I avoid?"* |
+| The user says                                                    | Smaran does                                                                                                            |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| "…kuch foods avoid karne hain, lekin mujhe yaad nahi kaunse."    | Keeps "told to avoid some foods", marks it **Unclear**, lists **no** foods, prepares: _"Which foods should I avoid?"_  |
 | "Tablet subah leni hai, lekin khane se pehle ya baad yaad nahi." | Keeps "a tablet in the morning", marks before/after food **Unclear**, recommends no timing, prepares a clinic question |
 
 Only two statuses exist: **Remembered** (the user said it clearly) and **Unclear**. There is deliberately no "doctor confirmed" status, because the product has no clinician-confirmed source.
@@ -39,18 +39,18 @@ With no API key the app runs in **Demo mode**: only the three built-in fictional
 
 ### Environment variables
 
-| Variable | Purpose | Default |
-|---|---|---|
-| `ANTHROPIC_API_KEY` | Enables live AI via Anthropic | unset |
-| `ANTHROPIC_MODEL` | Model id | `claude-haiku-5-5` |
-| `GEMINI_API_KEY` | Enables live AI via Google Gemini (alternative) | unset |
-| `GEMINI_MODEL` | Model id | `gemini-3.5-flash` |
-| `LLM_PROVIDER` | `anthropic` or `gemini`. If unset, inferred from whichever key is set (Anthropic wins if both are set). If set but that provider's key is missing, Smaran stays in Demo mode. | inferred |
-| `PORT` | HTTP port | `8080` |
-| `MAX_TRANSCRIPT_CHARS` | Max input length | `4000` |
-| `RATE_LIMIT_PER_MIN` | Requests per minute per client IP on `/api/extract` | `20` |
-| `LLM_TIMEOUT_MS` | Timeout for each AI request, in milliseconds | `25000` |
-| `LLM_BASE_URL` | Overrides the AI provider's base URL (used by the automated tests with a fake local provider) | provider default |
+| Variable               | Purpose                                                                                                                                                                       | Default            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `ANTHROPIC_API_KEY`    | Enables live AI via Anthropic                                                                                                                                                 | unset              |
+| `ANTHROPIC_MODEL`      | Model id                                                                                                                                                                      | `claude-haiku-5-5` |
+| `GEMINI_API_KEY`       | Enables live AI via Google Gemini (alternative)                                                                                                                               | unset              |
+| `GEMINI_MODEL`         | Model id                                                                                                                                                                      | `gemini-3.5-flash` |
+| `LLM_PROVIDER`         | `anthropic` or `gemini`. If unset, inferred from whichever key is set (Anthropic wins if both are set). If set but that provider's key is missing, Smaran stays in Demo mode. | inferred           |
+| `PORT`                 | HTTP port                                                                                                                                                                     | `8080`             |
+| `MAX_TRANSCRIPT_CHARS` | Max input length                                                                                                                                                              | `4000`             |
+| `RATE_LIMIT_PER_MIN`   | Requests per minute per client IP on `/api/extract`                                                                                                                           | `20`               |
+| `LLM_TIMEOUT_MS`       | Timeout for each AI request, in milliseconds                                                                                                                                  | `25000`            |
+| `LLM_BASE_URL`         | Overrides the AI provider's base URL (used by the automated tests with a fake local provider)                                                                                 | provider default   |
 
 Keys are read only on the server and are never sent to the browser or logged. To load a local `.env`: `npm run start:env` (Node 20.6+). See `.env.example`. Never commit a real `.env`.
 
@@ -66,7 +66,7 @@ The `Dockerfile` was written **without sight of the hackathon's Docker template*
 
 ## Deploying
 
-Any host that runs a Dockerfile or plain Node works (the app is one process listening on `$PORT`). Free tiers change, so check current terms. Set `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` as a *secret environment variable* on the host if you want live AI; otherwise the deployment runs in Demo mode. Free hosts may sleep when idle, so open the link shortly before judging to wake it.
+Any host that runs a Dockerfile or plain Node works (the app is one process listening on `$PORT`). Free tiers change, so check current terms. Set `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` as a _secret environment variable_ on the host if you want live AI; otherwise the deployment runs in Demo mode. Free hosts may sleep when idle, so open the link shortly before judging to wake it.
 
 ### Vercel
 
@@ -89,20 +89,23 @@ Vercel caveats: the per-minute rate limit is held in memory, so on serverless it
 
 ## What has and has not been tested
 
-**Tested (automated, `npm test` and a headless-Chromium journey):**
-- Validation, invention guard, schema handling, provider selection, emergency phrases.
-- Server endpoints, input limits, rate limiting, static-file safety.
-- The Vercel entry points (`api/*.js`), mounted on a local HTTP server: health, samples, demo-mode extract, validation errors, urgent flag.
-- The live-AI code path against a **fake local provider** (this tests Smaran's plumbing and safeguards, **not** the quality of any real model).
-- Full user journey in English, Hindi and Marathi at phone width: welcome, recall, checklist, edit, clinic questions, review, delete; no horizontal scroll at 360px or 1280px; no console or CSP errors.
+**Tested (automated, `npm test`, headless Chromium and manual checks):**
+
+- Validation, invention guard, schema handling, provider selection and emergency phrases.
+- Server endpoints, input limits, rate limiting and static-file safety.
+- Vercel entry points (`api/*.js`) mounted on a local HTTP server: health, samples, demo-mode extract, validation errors and urgent flag.
+- Live-AI code path against a **fake local provider** (tests Smaran's plumbing and safeguards, **not** the quality of any real model).
+- Full user journey in English, Hindi and Marathi at phone width: welcome, recall, checklist, edit, clinic questions, review and delete; no horizontal scroll at 360px or 1280px; no console or CSP errors.
 - Voice wiring against a **simulated** speech-recognition object.
+- **Read-aloud (text-to-speech) manually checked on one device.** Voice availability and pronunciation vary by device, installed voices and browser support. The app provides an on-screen text fallback when a suitable voice is unavailable.
 
 **NOT tested; please check before relying on it:**
-- **Real microphone input on real phones**, especially Marathi and Hindi recognition quality and Android Chrome behaviour.
-- **Read-aloud (text-to-speech)**: depends on voices installed on the device; headless test machines have none. The app falls back to on-screen text with a message when no voice exists for the language.
-- **Live AI with a real provider key**: the request formats follow the providers' documented APIs but have not been exercised against the real services.
+
+- **Real microphone input on real phones**, especially Marathi and Hindi recognition quality, regional accents and Android Chrome behaviour.
+- **Text-to-speech across different devices and browsers.** A successful check on one device does not establish compatibility elsewhere.
+- **Live AI with a real provider key:** request formats follow the providers' documented APIs but have not been exercised against the real services.
 - **The Docker image build.**
-- **The deployment on Vercel itself** (routing, headers on static files, function limits, Node version). Only the local adapter tests have been run.
+- **Deployment on Vercel itself** (routing, headers on static files, function limits and Node version). Only local adapter tests have been run.
 - Hindi and Marathi UI strings and sample text were drafted by an AI assistant and **need review by a native speaker**.
 - No testing with real patients, caregivers or clinicians. All demo data is fictional.
 
